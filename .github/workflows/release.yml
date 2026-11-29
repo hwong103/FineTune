@@ -78,6 +78,7 @@ jobs:
 
           # Update MARKETING_VERSION (e.g., 1.1.0)
           sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = $VERSION/g" FineTune.xcodeproj/project.pbxproj
+          /usr/libexec/PlistBuddy -c "Set :FineTuneBuildFlavor release" FineTune/Info.plist
 
           # Update CURRENT_PROJECT_VERSION (build number) using run number for uniqueness
           # Release build major 9003 stays above dev build major 9002.
