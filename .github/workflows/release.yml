@@ -147,6 +147,14 @@ jobs:
           # Verify stapling
           xcrun stapler validate "build/$DMG_NAME"
 
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: build/FineTune.dmg
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+
       - name: Update appcast with Sparkle
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
@@ -158,6 +166,9 @@ jobs:
           curl -L -o sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
           mkdir -p sparkle_tools
           tar -xf sparkle.tar.xz -C sparkle_tools
+
+          # Fail early rather than attempting to sign with a missing Actions secret.
+          test -n "$SPARKLE_PRIVATE_KEY" || { echo "::error::SPARKLE_PRIVATE_KEY secret is empty or missing"; exit 1; }
 
           # Write private key to temp file (generate_appcast reads from file)
           echo -n "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle_private_key"
@@ -186,11 +197,3 @@ jobs:
           git add appcast.xml
           git commit -m "Update appcast for ${GITHUB_REF_NAME}" || echo "No changes to commit"
           git push origin HEAD:main
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        with:
-          files: build/FineTune.dmg
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
