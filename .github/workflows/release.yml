@@ -172,6 +172,8 @@ jobs:
           tar -xf sparkle.tar.xz -C sparkle_tools
 
           echo -n "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle_private_key"
+          trap 'rm -f "$RUNNER_TEMP/sparkle_private_key"' EXIT
+          cp appcast.xml "$RUNNER_TEMP/appcast.xml"
           mkdir -p Release
           cp "build/$DMG_NAME" "Release/"
 
@@ -224,7 +226,7 @@ jobs:
 
       - name: Commit updated appcast
         run: |
-          # Archive/build steps modify tracked files. Clean them before switching to main.
+          # Archive/build steps modify tracked files; restore them before changing branches.
           git checkout -- .
           git fetch origin main
           git checkout -B publish-appcast origin/main
@@ -252,31 +254,30 @@ jobs:
           PY
           }
 
-          cp appcast.xml "$RUNNER_TEMP/current-appcast.xml"
-          feed_status="$(compare_feed "$RUNNER_TEMP/appcast.xml" "$RUNNER_TEMP/current-appcast.xml")"
-          if [[ "$feed_status" == "stale" ]]; then
-            echo "Skipping stale appcast; main already advertises this build or a newer one."
-            exit 0
-          fi
-
-          cp "$RUNNER_TEMP/appcast.xml" appcast.xml
-          git add appcast.xml
-          git diff --cached --quiet && { echo "::error::Generated appcast contains no changes"; exit 1; }
-          git commit -m "Update appcast for ${GITHUB_REF_NAME}"
-
           for attempt in 1 2 3; do
             git fetch origin main
-            git rebase origin/main
+            git reset --hard origin/main
             git show origin/main:appcast.xml > "$RUNNER_TEMP/current-appcast.xml"
             feed_status="$(compare_feed "$RUNNER_TEMP/appcast.xml" "$RUNNER_TEMP/current-appcast.xml")"
             if [[ "$feed_status" == "stale" ]]; then
-              git reset --hard origin/main
-              echo "Skipping stale appcast after refreshing main."
+              echo "Skipping stale appcast; main already advertises this build or a newer one."
               exit 0
             fi
+
+            cp "$RUNNER_TEMP/appcast.xml" appcast.xml
+            git add appcast.xml
+            if git diff --cached --quiet; then
+              echo "Appcast is already current."
+              exit 0
+            fi
+            git -c user.name="github-actions[bot]" \
+              -c user.email="github-actions[bot]@users.noreply.github.com" \
+              commit -m "Update appcast for ${GITHUB_REF_NAME}"
+
             if git push origin HEAD:main; then
               exit 0
             fi
           done
+
           echo "::error::Could not publish appcast to current main after three attempts"
           exit 1
