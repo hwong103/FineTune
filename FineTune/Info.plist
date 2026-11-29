@@ -7,7 +7,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>FineTune needs permission to capture audio from apps using input-capable devices.</string>
+	<string>FineTune needs access to control volume levels for individual applications.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>FineTune needs microphone access to capture audio from apps using input-capable devices.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
