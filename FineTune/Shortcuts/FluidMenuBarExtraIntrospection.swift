@@ -50,11 +50,14 @@ enum FluidMenuBarExtraIntrospection {
         windows.first { $0.className.contains("FluidMenuBarExtraWindow") } as? NSPanel
     }
 
-    /// Pulls the `statusItem` private key off an `NSStatusBarWindow`.
-    /// KVC is the primary path; `Mirror` is a defensive fallback in case Apple
-    /// changes how the property is exposed in a future macOS release.
+    /// Pulls the `statusItem` private property off an `NSStatusBarWindow`.
+    /// Check for the Objective-C getter before invoking it so a changed AppKit
+    /// implementation falls through safely instead of raising an NSException
+    /// from KVC's undefined-key path.
     private static func extractStatusItem(from window: NSWindow) -> NSStatusItem? {
-        if let item = window.value(forKey: "statusItem") as? NSStatusItem {
+        let getter = NSSelectorFromString("statusItem")
+        if window.responds(to: getter),
+           let item = window.perform(getter)?.takeUnretainedValue() as? NSStatusItem {
             return item
         }
         return Mirror(reflecting: window).descendant("statusItem") as? NSStatusItem
