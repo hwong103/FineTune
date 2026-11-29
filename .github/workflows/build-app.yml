@@ -28,8 +28,10 @@ jobs:
 
       - name: Stamp version
         run: |
-          # A version above upstream 1.9.0 also stops Sparkle from ever offering
-          # an upstream downgrade over this build.
+          # Keep fork builds numerically ahead of upstream 1.9.0 so Sparkle
+          # does not offer an upstream downgrade over this build.
+          VERSION="1.9.1-dev.${GITHUB_RUN_NUMBER}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = 1.9.1/g" FineTune.xcodeproj/project.pbxproj
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = 9001/g" FineTune.xcodeproj/project.pbxproj
           grep -m2 -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" FineTune.xcodeproj/project.pbxproj
@@ -60,13 +62,13 @@ jobs:
           codesign -dv --verbose=4 "$APP" 2>&1 | head -8
 
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent "$APP" dist/FineTune-1.9.1-hwong103.zip
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/FineTune-$VERSION-hwong103.zip"
           ls -la dist/
 
       - name: Upload app bundle
         uses: actions/upload-artifact@v4
         with:
-          name: FineTune-1.9.1-hwong103
-          path: dist/FineTune-1.9.1-hwong103.zip
+          name: FineTune-${{ env.VERSION }}-hwong103
+          path: dist/FineTune-${{ env.VERSION }}-hwong103.zip
           retention-days: 30
           if-no-files-found: error

@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 struct AboutTab: View {
     private var versionShort: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        AppVersion.display
     }
 
     private var buildNumber: String {

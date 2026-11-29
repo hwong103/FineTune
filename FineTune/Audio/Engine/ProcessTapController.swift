@@ -112,6 +112,24 @@ final class ProcessTapController: ProcessTapControlling {
     /// Input below this peak magnitude is treated as silence (≈ -80 dBFS).
     nonisolated private static let outputGateSilenceThreshold: Float = 0.0001
 
+    /// Finds the largest absolute sample across every channel in the input buffers.
+    /// Kept pure so mono and one-sided stereo input can be regression-tested.
+    nonisolated static func inputPeak(_ buffers: UnsafeMutableAudioBufferListPointer) -> (peak: Float, frames: Int) {
+        var maxPeak: Float = 0.0
+        var totalFrames = 0
+        for buffer in buffers {
+            guard let data = buffer.mData else { continue }
+            let samples = data.assumingMemoryBound(to: Float.self)
+            let channels = max(1, Int(buffer.mNumberChannels))
+            let sampleCount = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
+            if totalFrames == 0 { totalFrames = sampleCount / channels }
+            for index in 0..<sampleCount {
+                maxPeak = max(maxPeak, abs(samples[index]))
+            }
+        }
+        return (min(maxPeak, 1.0), totalFrames)
+    }
+
     // MARK: - Non-RT State (modified only from main thread)
 
     /// VU meter smoothing factor. 0.3 gives ~30ms attack/decay at typical 30fps UI refresh.
@@ -1525,22 +1543,7 @@ final class ProcessTapController: ProcessTapControlling {
         }
 
         // Track peak level for VU meter
-        var maxPeak: Float = 0.0
-        var totalSamplesThisBuffer: Int = 0
-        for inputBuffer in inputBuffers {
-            guard let inputData = inputBuffer.mData else { continue }
-            let inputSamples = inputData.assumingMemoryBound(to: Float.self)
-            let channels = max(1, Int(inputBuffer.mNumberChannels))
-            let sampleCount = Int(inputBuffer.mDataByteSize) / MemoryLayout<Float>.size
-            if totalSamplesThisBuffer == 0 {
-                totalSamplesThisBuffer = sampleCount / channels
-            }
-            for i in stride(from: 0, to: sampleCount, by: channels) {
-                let absSample = abs(inputSamples[i])
-                if absSample > maxPeak { maxPeak = absSample }
-            }
-        }
-        let rawPeak = min(maxPeak, 1.0)
+        let (rawPeak, totalSamplesThisBuffer) = Self.inputPeak(inputBuffers)
 
         if isPrimary {
             _peakLevel = _peakLevel + levelSmoothingFactor * (rawPeak - _peakLevel)

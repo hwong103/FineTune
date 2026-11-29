@@ -138,6 +138,19 @@ private func loadRepositorySource(_ relativePath: String) throws -> String {
 
 @Suite("ProcessTapController — Buffer Mapping")
 struct BufferMappingTests {
+    @Test("Input peak includes right-only stereo audio")
+    func inputPeakIncludesRightChannel() {
+        let input = TestABL(buffers: [(channels: 2, frames: 256)])
+        for frame in 0..<256 {
+            input.data(at: 0)[frame * 2] = 0
+            input.data(at: 0)[frame * 2 + 1] = frame == 0 ? 0.5 : 0
+        }
+
+        let result = ProcessTapController.inputPeak(input.bufferList)
+        #expect(result.peak == 0.5)
+        #expect(result.frames == 256)
+    }
+
 
     @Test("Stereo 2ch buffer: direct 1:1 mapping preserves signal")
     func stereoDirectMapping() {
