@@ -1,5 +1,9 @@
 name: Build and Release
 
+concurrency:
+  group: finetune-release-feed
+  cancel-in-progress: false
+
 on:
   push:
     tags:
@@ -116,7 +120,8 @@ jobs:
           # create-dmg creates a nicely formatted DMG with Applications symlink
           npx create-dmg build/FineTune.app build/ --overwrite || true
 
-          DMG_NAME="FineTune.dmg"
+          VERSION=${GITHUB_REF_NAME#v}
+          DMG_NAME="FineTune-${VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.dmg"
 
           # Find and rename the created DMG (create-dmg names it "AppName Version.dmg")
           mv build/*.dmg "build/${DMG_NAME}"
@@ -178,15 +183,15 @@ jobs:
 
           # generate_appcast may warn rather than fail when the signing key does not match.
           # Refuse to publish unless this exact release has an EdDSA signature.
-          python3 - "$RUNNER_TEMP/appcast.xml" "$VERSION" "$BUILD_NUMBER" <<'PY'
+          python3 - "$RUNNER_TEMP/appcast.xml" "$VERSION" "$BUILD_NUMBER" "$DMG_NAME" <<'PY'
           import base64
           import sys
           import xml.etree.ElementTree as ET
 
-          feed_path, version, build_number = sys.argv[1:]
+          feed_path, version, build_number, asset_name = sys.argv[1:]
           sparkle = "http://www.andymatuschak.org/xml-namespaces/sparkle"
           root = ET.parse(feed_path).getroot()
-          expected_url = f"https://github.com/hwong103/FineTune/releases/download/v{version}/FineTune.dmg"
+          expected_url = f"https://github.com/hwong103/FineTune/releases/download/v{version}/{asset_name}"
           candidates = [
               item for item in root.findall("./channel/item")
               if item.findtext(f"{{{sparkle}}}shortVersionString") == version
@@ -212,29 +217,66 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          files: build/FineTune.dmg
+          files: build/${{ env.DMG_NAME }}
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
 
       - name: Commit updated appcast
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # Archive/build steps modify tracked files. Clean them before switching to main.
+          git checkout -- .
           git fetch origin main
           git checkout -B publish-appcast origin/main
+
+          compare_feed() {
+            python3 - "$1" "$2" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          sparkle = "http://www.andymatuschak.org/xml-namespaces/sparkle"
+
+          def newest_build(path):
+              root = ET.parse(path).getroot()
+              versions = []
+              for item in root.findall("./channel/item"):
+                  value = item.findtext(f"{{{sparkle}}}version")
+                  if value:
+                      parts = tuple(int(part) for part in value.split("."))
+                      versions.append((parts + (0, 0, 0))[:3])
+              return max(versions, default=(0, 0, 0))
+
+          incoming = newest_build(sys.argv[1])
+          current = newest_build(sys.argv[2])
+          print("publish" if incoming > current else "stale")
+          PY
+          }
+
+          cp appcast.xml "$RUNNER_TEMP/current-appcast.xml"
+          feed_status="$(compare_feed "$RUNNER_TEMP/appcast.xml" "$RUNNER_TEMP/current-appcast.xml")"
+          if [[ "$feed_status" == "stale" ]]; then
+            echo "Skipping stale appcast; main already advertises this build or a newer one."
+            exit 0
+          fi
+
           cp "$RUNNER_TEMP/appcast.xml" appcast.xml
           git add appcast.xml
           git diff --cached --quiet && { echo "::error::Generated appcast contains no changes"; exit 1; }
           git commit -m "Update appcast for ${GITHUB_REF_NAME}"
+
           for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            git show origin/main:appcast.xml > "$RUNNER_TEMP/current-appcast.xml"
+            feed_status="$(compare_feed "$RUNNER_TEMP/appcast.xml" "$RUNNER_TEMP/current-appcast.xml")"
+            if [[ "$feed_status" == "stale" ]]; then
+              git reset --hard origin/main
+              echo "Skipping stale appcast after refreshing main."
+              exit 0
+            fi
             if git push origin HEAD:main; then
               exit 0
             fi
-            if [[ "$attempt" -eq 3 ]]; then
-              echo "::error::Could not publish appcast to current main after three attempts"
-              exit 1
-            fi
-            git fetch origin main
-            git rebase origin/main
           done
+          echo "::error::Could not publish appcast to current main after three attempts"
+          exit 1
