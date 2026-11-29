@@ -76,8 +76,10 @@ jobs:
           sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = $VERSION/g" FineTune.xcodeproj/project.pbxproj
 
           # Update CURRENT_PROJECT_VERSION (build number) using run number for uniqueness
-          # Keep release builds ahead of the dev build channel so existing installations can update.
-          BUILD_NUMBER=$((1000000 + GITHUB_RUN_NUMBER))
+          # Release build major 9003 stays above dev build major 9002.
+          BUILD_MINOR=$((GITHUB_RUN_NUMBER / 100))
+          BUILD_PATCH=$((GITHUB_RUN_NUMBER % 100))
+          BUILD_NUMBER="9003.$BUILD_MINOR.$BUILD_PATCH"
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = $BUILD_NUMBER/g" FineTune.xcodeproj/project.pbxproj
 
           echo "Version: $VERSION, Build: $BUILD_NUMBER"
