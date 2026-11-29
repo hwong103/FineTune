@@ -76,7 +76,8 @@ jobs:
           sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = $VERSION/g" FineTune.xcodeproj/project.pbxproj
 
           # Update CURRENT_PROJECT_VERSION (build number) using run number for uniqueness
-          BUILD_NUMBER=${{ github.run_number }}
+          # Keep release builds ahead of the dev build channel so existing installations can update.
+          BUILD_NUMBER=$((1000000 + GITHUB_RUN_NUMBER))
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = $BUILD_NUMBER/g" FineTune.xcodeproj/project.pbxproj
 
           echo "Version: $VERSION, Build: $BUILD_NUMBER"
@@ -166,7 +167,7 @@ jobs:
           # Run generate_appcast to update appcast.xml with proper EdDSA signature
           sparkle_tools/bin/generate_appcast \
             --ed-key-file "$RUNNER_TEMP/sparkle_private_key" \
-            --download-url-prefix "https://github.com/ronitsingh10/FineTune/releases/download/v${VERSION}/" \
+            --download-url-prefix "https://github.com/hwong103/FineTune/releases/download/v${VERSION}/" \
             -o appcast.xml \
             Release/
 
