@@ -33,9 +33,13 @@ jobs:
           VERSION="1.9.1-dev.${GITHUB_RUN_NUMBER}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = 1.9.1/g" FineTune.xcodeproj/project.pbxproj
-          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = 9001/g" FineTune.xcodeproj/project.pbxproj
+          # Stay above the previously installed 9001 build while remaining below tagged releases.
+          BUILD_MINOR=$((GITHUB_RUN_NUMBER / 100))
+          if (( BUILD_MINOR > 99 )); then echo "::error::Build run number exceeds the supported 9002/9003 version range"; exit 1; fi
+          BUILD_PATCH=$((GITHUB_RUN_NUMBER % 100))
+          BUILD_NUMBER="9002.$BUILD_MINOR.$BUILD_PATCH"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = $BUILD_NUMBER/g" FineTune.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Set :FineTuneBuildFlavor dev" FineTune/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" FineTune/Info.plist
           grep -m2 -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" FineTune.xcodeproj/project.pbxproj
 
       - name: Build
