@@ -8,6 +8,28 @@ Control the volume of every app independently, boost quiet ones up to 4x, route 
 
 <br clear="all"/>
 
+## Fork builds
+
+This fork's CI build is labeled `1.9.1-dev.<run>` so it can be distinguished from upstream FineTune. After a successful `Build App` workflow on `main`, install the latest build on this Mac with:
+
+```sh
+scripts/distribute-app.sh install-latest
+```
+
+To send the same build to another Mac on your Tailscale network, first download it with `gh run download <run-id> --repo hwong103/FineTune`, then run:
+
+```sh
+scripts/distribute-app.sh send <artifact.zip> <tailscale-device-name>
+```
+
+Accept the Taildrop on the receiving Mac and install it with:
+
+```sh
+scripts/distribute-app.sh install <artifact.zip>
+```
+
+CI artifacts are ad-hoc signed to preserve app entitlements, not Developer ID notarized. macOS Gatekeeper may block first launch; these builds are intended for your own Macs and may require approval in System Settings.
+
 <p align="center">
   <a href="https://github.com/ronitsingh10/FineTune/releases/latest"><img src="https://img.shields.io/github/v/release/ronitsingh10/FineTune?style=for-the-badge&labelColor=1c1c1e&color=0A84FF&logo=github&logoColor=white" alt="Latest Release"></a>
   <a href="https://github.com/ronitsingh10/FineTune/releases"><img src="https://img.shields.io/github/downloads/ronitsingh10/FineTune/total?style=for-the-badge&labelColor=1c1c1e&color=3a3a3c" alt="Downloads"></a>
