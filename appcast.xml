@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
-  <channel>
-    <title>FineTune Fork Updates</title>
-    <link>https://github.com/hwong103/FineTune</link>
-    <description>Updates for the hwong103 FineTune fork</description>
-    <language>en</language>
-  </channel>
+    <channel>
+        <title>FineTune Fork Updates</title>
+        <link>https://github.com/hwong103/FineTune</link>
+        <description>Updates for the hwong103 FineTune fork</description>
+        <language>en</language>
+        <item>
+            <title>1.9.1</title>
+            <pubDate>Sun, 29 Nov 2026 23:42:13 +0000</pubDate>
+            <sparkle:version>9003.0.1</sparkle:version>
+            <sparkle:shortVersionString>1.9.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/hwong103/FineTune/releases/download/v1.9.1/FineTune-1.9.1-46324495824-1.zip" length="5004936" type="application/octet-stream" sparkle:edSignature="vJY4ax/l3aeoI/varrInzDK4bEmpPldunssMbtf6LkFibTewNhi0LTzAUHKWFjTS3MFKdRXaJYvxMgPhLW3NAA=="/>
+        </item>
+    </channel>
 </rss>
