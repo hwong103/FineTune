@@ -6,7 +6,7 @@ struct UpdatesTab: View {
     @ObservedObject var updateManager: UpdateManager
 
     private var lastCheckDescription: String {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let version = AppVersion.display
         if let date = updateManager.lastUpdateCheckDate {
             let formatter = RelativeDateTimeFormatter()
             formatter.unitsStyle = .abbreviated

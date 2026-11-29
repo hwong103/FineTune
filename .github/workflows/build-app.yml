@@ -30,9 +30,9 @@ jobs:
         run: |
           # Keep fork builds numerically ahead of upstream 1.9.0 so Sparkle
           # does not offer an upstream downgrade over this build.
-          VERSION="1.9.1.${GITHUB_RUN_NUMBER}-dev"
+          VERSION="1.9.1-dev.${GITHUB_RUN_NUMBER}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = $VERSION/g" FineTune.xcodeproj/project.pbxproj
+          sed -i '' "s/MARKETING_VERSION = [^;]*/MARKETING_VERSION = 1.9.1/g" FineTune.xcodeproj/project.pbxproj
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = 9001/g" FineTune.xcodeproj/project.pbxproj
           grep -m2 -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" FineTune.xcodeproj/project.pbxproj
 
